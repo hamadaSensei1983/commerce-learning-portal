@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ビジネス計算検定 表形式問題</title>
+<link rel="stylesheet" href="../../css/common.css">
+
+<style>
+
+.card{
+    max-width:1000px;
+}
+
+.mode-switch{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    max-width:300px;
+    margin:10px auto 20px;
+}
+
+.mode-btn.active{
+    background:var(--main-green);
+    color:white;
+}
+
+#questionArea{
+    font-size:18px;
+    line-height:1.8;
+    white-space:pre-line;
+    margin-bottom:20px;
+}
+
+table.calcTable{
+    width:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
+    background:white;
+}
+
+table.calcTable th,
+table.calcTable td{
+    border:1px solid #666;
+    padding:6px;
+    text-align:center;
+}
+
+table.calcTable th{
+    background:#e8f5e9;
+}
+
+.tableInput{
+    width:100%;
+    box-sizing:border-box;
+    text-align:right;
+    padding:4px;
+}
+
+.correct{
+    background:#e8f5e9;
+}
+
+.wrong{
+    background:#ffebee;
+}
+
+.correctAnswer{
+    color:#c62828;
+    font-size:12px;
+    font-weight:bold;
+}
+
+#result{
+    margin-top:15px;
+    font-weight:bold;
+    white-space:pre-line;
+}
+
+.dash{
+    color:#888;
+    font-weight:bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header class="app-header">
+  <div class="header-left">
+    <img src="../../images/logo.png" class="header-icon">
+    <div>
+      <h1 class="site-title">ビジネス計算検定</h1>
+      <div class="exam-title">表形式問題</div>
+    </div>
+  </div>
+</header>
+
+<div id="loadingScreen">
+  <div style="text-align:center">
+    <img src="../../images/logo.png"
+         style="width:90px;margin-bottom:20px;">
+    <div class="spinner"></div>
+    <p style="margin-top:15px;font-weight:bold;">
+      問題を読み込み中...
+    </p>
+  </div>
+</div>
+
+<div class="card hidden" id="mainCard">
+
+  <div class="mode-switch">
+    <button id="btnShokan"
+            class="mode-btn active"
+            onclick="setType('償還')">
+        償還表
+    </button>
+
+    <button id="btnTsumitate"
+            class="mode-btn"
+            onclick="setType('積立')">
+        積立金表
+    </button>
+  </div>
+
+  <div style="text-align:center;margin-bottom:15px;">
+      <button class="main-btn"
+              style="width:auto;"
+              onclick="randomQuestion()">
+          ランダム出題
+      </button>
+  </div>
+
+  <div id="questionArea"></div>
+
+  <div id="tableArea"></div>
+
+  <div style="text-align:center;margin-top:15px;">
+      <button class="main-btn"
+              style="width:auto;"
+              onclick="checkAnswer()">
+          答え合わせ
+      </button>
+  </div>
+
+  <div id="result"></div>
+
+</div>
+
+<script>
+
+let allRows = [];
+let currentType = "償還";
+let currentQuestion = null;
+
+/* ========= 読み込み ========= */
+
+window.addEventListener("DOMContentLoaded", async ()=>{
+
+    const res =
+      await fetch("../data/business_table.csv");
+
+    const text =
+      await res.text();
+
+    parseCSV(text);
+
+    randomQuestion();
+
+    loadingScreen.style.display = "none";
+    mainCard.classList.remove("hidden");
+});
+
+/* ========= CSV ========= */
+
+function parseCSV(text){
+
+    const lines =
+      text.trim().split(/\r?\n/);
+
+    for(let i=1;i<lines.length;i++){
+
+        let cols = [];
+        let cur = "";
+        let inQ = false;
+
+        for(const ch of lines[i]){
+
+            if(ch === '"'){
+                inQ = !inQ;
+                continue;
+            }
+
+            if(ch === "," && !inQ){
+                cols.push(cur);
+                cur="";
+            }else{
+                cur += ch;
+            }
+        }
+
+        cols.push(cur);
+
+        allRows.push(cols);
+    }
+}
+
+/* ========= 種類選択 ========= */
+
+function setType(type){
+
+    currentType = type;
+
+    btnShokan.classList.remove("active");
+    btnTsumitate.classList.remove("active");
+
+    if(type==="償還"){
+        btnShokan.classList.add("active");
+    }else{
+        btnTsumitate.classList.add("active");
+    }
+
+    randomQuestion();
+}
+
+/* ========= 問題選択 ========= */
+
+function randomQuestion(){
+
+    const list =
+      allRows.filter(
+        r => r[0] === currentType
+      );
+
+    const idx =
+      Math.floor(Math.random()*list.length);
+
+    currentQuestion =
+      list[idx];
+
+    drawQuestion();
+}
+
+/* ========= 描画 ========= */
+
+function drawQuestion(){
+
+    const q = currentQuestion;
+
+    const totalFlag = q[1];
+    const question  = q[2];
+
+    questionArea.innerText = question;
+
+    const headers =
+      currentType === "償還"
+      ?
+      [
+        "期首未済元金",
+        "年賦金",
+        "支払利息",
+        "元金償還高"
+      ]
+      :
+      [
+        "積立金",
+        "積立金利息",
+        "積立金増加高",
+        "積立金合計高"
+      ];
+
+    let html =
+      `<table class="calcTable">
+        <tr>
+          <th>期</th>`;
+
+    headers.forEach(h=>{
+      html += `<th>${h}</th>`;
+    });
+
+    html += "</tr>";
+
+    let pos = 3;
+
+    for(let row=1; row<=4; row++){
+
+      html += `<tr>`;
+      html += `<td>${row}期</td>`;
+
+      for(let col=0; col<4; col++){
+
+        const answer = q[pos++];
+
+        if(answer === ""){
+
+          html += `
+            <td>
+              <span class="dash">－</span>
+            </td>
+          `;
+
+        }else{
+
+          html += `
+            <td>
+              <input
+                class="tableInput"
+                data-answer="${answer}">
+            </td>
+          `;
+        }
+      }
+
+      html += "</tr>";
+    }
+
+    if(totalFlag==="1"){
+
+      html += "<tr>";
+      html += "<td>合計</td>";
+
+      for(let col=0; col<4; col++){
+
+        const answer = q[pos++];
+
+        if(answer === ""){
+
+          html += `
+            <td>
+              <span class="dash">－</span>
+            </td>
+          `;
+
+        }else{
+
+          html += `
+            <td>
+              <input
+                class="tableInput"
+                data-answer="${answer}">
+            </td>
+          `;
+        }
+      }
+
+      html += "</tr>";
+    }
+
+    html += "</table>";
+
+    tableArea.innerHTML = html;
+
+    result.innerText = "";
+}
+
+/* ========= 採点 ========= */
+
+function checkAnswer(){
+
+    let allOK = true;
+
+    document
+      .querySelectorAll(".tableInput")
+      .forEach(input=>{
+
+        input.classList.remove(
+          "correct",
+          "wrong"
+        );
+
+        const answer =
+            String(input.dataset.answer)
+              .replace(/,/g,"");
+
+        const value =
+            input.value.replace(/,/g,"");
+
+        const old =
+          input.parentNode.querySelector(
+              ".correctAnswer"
+          );
+
+        if(old) old.remove();
+
+        if(value === answer){
+
+            input.classList.add("correct");
+
+        }else{
+
+            input.classList.add("wrong");
+
+            allOK = false;
+
+            const span =
+                document.createElement("div");
+
+            span.className =
+                "correctAnswer";
+
+            span.innerText =
+              Number(answer)
+               .toLocaleString();
+
+            input.parentNode
+                 .appendChild(span);
+        }
+      });
+
+    result.innerText =
+      allOK
+        ? "〇 全問正解です！"
+        : "× 間違いがあります。赤字を確認してください。";
+}
+
+/* ========= カンマ補助 ========= */
+
+document.addEventListener("input",e=>{
+
+  if(
+    e.target.classList.contains(
+      "tableInput"
+    )
+  ){
+
+    let v =
+      e.target.value
+        .replace(/,/g,"");
+
+    if(!isNaN(v) && v!==""){
+
+      e.target.value =
+        Number(v)
+          .toLocaleString();
+    }
+  }
+});
+
+</script>
+
+</body>
+</html>

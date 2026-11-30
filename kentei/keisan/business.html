@@ -187,9 +187,28 @@ summary.grade-title{
       </div>
     </div>
 
-    <div style="text-align:center;margin-top:15px;">
-      <button class="main-btn" onclick="startBusinessQuiz()">この条件で開始</button>
-    </div>
+  <div id="bizStartButtons"
+      style="
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+        margin-top:15px;
+      ">
+
+    <!-- 通常問題 -->
+    <button class="main-btn"
+            onclick="startBusinessQuiz()">
+      通常問題
+    </button>
+
+    <!-- 20問目対策 -->
+    <button id="btnTableProblem"
+            class="control-btn"
+            onclick="window.open('business_table.html','_blank')">
+      20問目対策
+    </button>
+
+  </div>
 
     <div id="bizQuizArea" class="hidden" style="margin-top:15px;">
       <div id="bizStatusBar"></div>
@@ -370,6 +389,21 @@ function setupBizFields(){
     lb.innerHTML=`<input type="checkbox" value="${f}" checked> ${f}`;
     area.appendChild(lb);
   });
+
+  // ▼ 1級だけ20問目対策を表示
+  const tableBtn =
+    document.getElementById("btnTableProblem");
+
+  if(tableBtn){
+
+    if(level === "1"){
+      tableBtn.style.display = "";
+    }else{
+      tableBtn.style.display = "none";
+    }
+
+  }
+
 }
 
 /* 手動全選択／解除 */

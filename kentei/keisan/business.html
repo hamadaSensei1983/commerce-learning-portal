@@ -141,6 +141,7 @@ summary.grade-title{
       <li>20問出題</li>
       <li>各5点×20問　（70点以上で合格）</li>
       <li>解説動画を見てから練習問題にチャレンジ！</li>
+      
     </ul>
   </div>
 
@@ -163,6 +164,7 @@ summary.grade-title{
 
     <hr>
     <h3>練習問題にチャレンジ</h3>
+    <p style="color:#555;font-size:14px;">※通算成績と最高連続正解は、級ごとに別々に記録されます。</p>
 
     <div id="bizSelectGrid">
 
@@ -267,16 +269,19 @@ function createVideoCards(videos){
 
     list.forEach(v=>{
       const id=getYoutubeID(v.url);
+      const thumb = id
+        ? `<img src="https://img.youtube.com/vi/${id}/mqdefault.jpg">`
+        : `<div style="aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:#e8f5e9;font-weight:bold;color:#2e7d32;">▶ プレイリスト</div>`;
       const card=document.createElement("div");
       card.className="video-card";
       card.innerHTML=`
         <a href="${v.url}" target="_blank">
-          <img src="https://img.youtube.com/vi/${id}/mqdefault.jpg">
+          ${thumb}
           <div class="video-title">${v.title}</div>
         </a>`;
       grid.appendChild(card);
     });
-
+    
     det.appendChild(grid);
     area.appendChild(det);
   });
@@ -372,6 +377,7 @@ fetch("data/business.csv")
    ▼ 1つに統合：級変更→即分野表示（全選択付き）
 =========================================================== */
 function setupBizFields(){
+  resetBusinessQuiz();
   const level=document.getElementById("bizLevelSelect").value;
   const list=bizQuestions.filter(q=>q.level===level);
   const area=document.getElementById("bizFieldArea");
@@ -446,6 +452,7 @@ function startBusinessQuiz(){
 
   document.getElementById("bizQuizArea").classList.remove("hidden");
   nextBusinessQuestion();
+  document.getElementById("bizQuizArea").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
 

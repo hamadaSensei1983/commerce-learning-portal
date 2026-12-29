@@ -379,3 +379,21 @@ button {
   color: white;
   transform: translateY(-2px);
 }
+
+.disabled-btn {
+
+  opacity: 0.5;
+
+  cursor: not-allowed;
+
+}
+
+.disabled-btn:hover {
+
+  background: white;
+
+  color: var(--main-green);
+
+  transform: none;
+
+}
